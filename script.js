@@ -1,44 +1,92 @@
+// Header Hide/Show on Scroll
+let lastScrollTop = 0;
+const header = document.getElementById('header');
+const scrollThreshold = 100;
+
+window.addEventListener('scroll', () => {
+    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+    
+    // Add shadow on scroll
+    if (scrollTop > 50) {
+        header.style.boxShadow = '0 2px 10px rgba(0, 0, 0, 0.1)';
+    } else {
+        header.style.boxShadow = 'none';
+    }
+    
+    // Hide/show header based on scroll direction
+    if (scrollTop < scrollThreshold) {
+        header.style.transform = 'translateY(0)';
+    } else if (scrollTop > lastScrollTop) {
+        // Scrolling down
+        header.style.transform = 'translateY(-100%)';
+    } else {
+        // Scrolling up
+        header.style.transform = 'translateY(0)';
+    }
+    
+    lastScrollTop = scrollTop;
+});
+
 // Mobile Menu Toggle
 const mobileMenuBtn = document.getElementById('mobileMenuBtn');
 const mobileMenu = document.getElementById('mobileMenu');
 
 mobileMenuBtn.addEventListener('click', () => {
     mobileMenu.classList.toggle('active');
+    mobileMenuBtn.classList.toggle('active');
     
-    // Animate hamburger icon
-    const spans = mobileMenuBtn.querySelectorAll('span');
-    if (mobileMenu.classList.contains('active')) {
-        spans[0].style.transform = 'rotate(45deg) translate(5px, 5px)';
-        spans[1].style.opacity = '0';
-        spans[2].style.transform = 'rotate(-45deg) translate(7px, -6px)';
-    } else {
-        spans[0].style.transform = 'none';
-        spans[1].style.opacity = '1';
-        spans[2].style.transform = 'none';
-    }
+    // Prevent body scroll when menu is open
+    document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
 });
 
 // Close mobile menu when clicking on a link
-const mobileNavLinks = document.querySelectorAll('.mobile-nav a');
+const mobileNavLinks = document.querySelectorAll('.mobile-nav a, .mobile-nav-link, .mobile-nav-sub');
 mobileNavLinks.forEach(link => {
     link.addEventListener('click', () => {
         mobileMenu.classList.remove('active');
-        const spans = mobileMenuBtn.querySelectorAll('span');
-        spans[0].style.transform = 'none';
-        spans[1].style.opacity = '1';
-        spans[2].style.transform = 'none';
+        mobileMenuBtn.classList.remove('active');
+        document.body.style.overflow = '';
     });
 });
+
+// Desktop Dropdown Navigation
+const navDropdown = document.querySelector('.nav-dropdown');
+if (navDropdown) {
+    const dropdownBtn = navDropdown.querySelector('.nav-dropdown-btn');
+    const dropdownMenu = navDropdown.querySelector('.nav-dropdown-menu');
+    
+    dropdownBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        navDropdown.classList.toggle('active');
+    });
+    
+    // Close dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+        if (!navDropdown.contains(e.target)) {
+            navDropdown.classList.remove('active');
+        }
+    });
+    
+    // Close dropdown when clicking on a link
+    dropdownMenu.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => {
+            navDropdown.classList.remove('active');
+        });
+    });
+}
 
 // Smooth scroll for anchor links
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function (e) {
+        const href = this.getAttribute('href');
+        if (href === '#' || !href) return;
+        
         e.preventDefault();
-        const target = document.querySelector(this.getAttribute('href'));
+        const target = document.querySelector(href);
         if (target) {
-            const headerOffset = 80;
+            const headerHeight = header.offsetHeight;
             const elementPosition = target.offsetTop;
-            const offsetPosition = elementPosition - headerOffset;
+            const offsetPosition = elementPosition - headerHeight - 20;
 
             window.scrollTo({
                 top: offsetPosition,
@@ -78,27 +126,8 @@ if (contactForm) {
 const appointmentButtons = document.querySelectorAll('.btn-primary');
 appointmentButtons.forEach(button => {
     if (button.textContent.includes('Записаться')) {
-        button.addEventListener('click', (e) => {
-            if (!e.target.closest('form')) {
-                e.preventDefault();
-                // Scroll to contact form
-                const contactSection = document.getElementById('contact');
-                if (contactSection) {
-                    const headerOffset = 80;
-                    const elementPosition = contactSection.offsetTop;
-                    const offsetPosition = elementPosition - headerOffset;
-
-                    window.scrollTo({
-                        top: offsetPosition,
-                        behavior: 'smooth'
-                    });
-                    
-                    // Focus on name input
-                    setTimeout(() => {
-                        document.getElementById('name').focus();
-                    }, 500);
-                }
-            }
+        button.addEventListener('click', () => {
+            window.location.replace('templates/appointment.html')
         });
     }
 });
@@ -118,8 +147,8 @@ const observer = new IntersectionObserver((entries) => {
     });
 }, observerOptions);
 
-// Observe service cards, advantage cards, doctor cards, and review cards
-const animatedElements = document.querySelectorAll('.service-card, .advantage-card, .doctor-card, .review-card, .stat-box');
+// Observe service cards, advantage cards, doctor cards, review cards, and blog cards
+const animatedElements = document.querySelectorAll('.service-card, .advantage-card, .doctor-card, .review-card, .stat-box, .blog-card, .video-review-card');
 animatedElements.forEach(el => {
     el.style.opacity = '0';
     el.style.transform = 'translateY(20px)';
@@ -127,30 +156,27 @@ animatedElements.forEach(el => {
     observer.observe(el);
 });
 
-// Phone number formatting
+// Phone number formatting for Uzbekistan
 const phoneInput = document.getElementById('phone');
 if (phoneInput) {
     phoneInput.addEventListener('input', (e) => {
         let value = e.target.value.replace(/\D/g, '');
         
+        // Format for Uzbekistan phone numbers
         if (value.length > 0) {
-            if (value[0] === '8') {
-                value = '7' + value.substring(1);
-            }
+            let formatted = '+998';
             
-            let formatted = '+7';
-            
-            if (value.length > 1) {
-                formatted += ' (' + value.substring(1, 4);
+            if (value.length > 3) {
+                formatted += ' ' + value.substring(3, 5);
             }
-            if (value.length >= 4) {
-                formatted += ') ' + value.substring(4, 7);
+            if (value.length >= 5) {
+                formatted += ' ' + value.substring(5, 8);
             }
-            if (value.length >= 7) {
-                formatted += '-' + value.substring(7, 9);
+            if (value.length >= 8) {
+                formatted += '-' + value.substring(8, 10);
             }
-            if (value.length >= 9) {
-                formatted += '-' + value.substring(9, 11);
+            if (value.length >= 10) {
+                formatted += '-' + value.substring(10, 12);
             }
             
             e.target.value = formatted;
@@ -160,11 +186,11 @@ if (phoneInput) {
 
 // Add active state to nav links based on scroll position
 const sections = document.querySelectorAll('section[id]');
-const navLinks = document.querySelectorAll('.nav a, .mobile-nav a');
+const navLinks = document.querySelectorAll('.nav a, .mobile-nav a, .nav-dropdown-menu a');
 
 window.addEventListener('scroll', () => {
     let current = '';
-    const scrollPosition = window.pageYOffset + 100;
+    const scrollPosition = window.pageYOffset + 150;
 
     sections.forEach(section => {
         const sectionTop = section.offsetTop;
@@ -177,31 +203,24 @@ window.addEventListener('scroll', () => {
 
     navLinks.forEach(link => {
         link.classList.remove('active');
-        if (link.getAttribute('href') === '#' + current) {
+        const href = link.getAttribute('href');
+        if (href === '#' + current) {
             link.classList.add('active');
         }
     });
 });
 
-// Add header shadow on scroll
-const header = document.querySelector('.header');
-window.addEventListener('scroll', () => {
-    if (window.scrollY > 50) {
-        header.style.boxShadow = '0 2px 10px rgba(0, 0, 0, 0.1)';
-    } else {
-        header.style.boxShadow = 'none';
-    }
-});
-
-// Service cards hover effect - show more info
+// Service cards hover effect
 const serviceCards = document.querySelectorAll('.service-card');
 serviceCards.forEach(card => {
     card.addEventListener('mouseenter', () => {
         card.style.borderColor = 'var(--primary)';
+        card.style.transform = 'translateY(-5px)';
     });
     
     card.addEventListener('mouseleave', () => {
         card.style.borderColor = 'var(--border)';
+        card.style.transform = 'translateY(0)';
     });
 });
 
@@ -213,15 +232,16 @@ if (window.history.replaceState) {
 // Initialize counter animation for stats
 const animateCounter = (element, target, duration = 2000) => {
     let start = 0;
+    const hasPlus = element.textContent.includes('+');
     const increment = target / (duration / 16);
     
     const timer = setInterval(() => {
         start += increment;
         if (start >= target) {
-            element.textContent = target + (element.textContent.includes('+') ? '+' : '');
+            element.textContent = target + (hasPlus ? '+' : '');
             clearInterval(timer);
         } else {
-            element.textContent = Math.floor(start) + (element.textContent.includes('+') ? '+' : '');
+            element.textContent = Math.floor(start) + (hasPlus ? '+' : '');
         }
     }, 16);
 };
@@ -231,7 +251,8 @@ const statsObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
         if (entry.isIntersecting && !entry.target.classList.contains('animated')) {
             entry.target.classList.add('animated');
-            const target = parseInt(entry.target.textContent);
+            const text = entry.target.textContent;
+            const target = parseInt(text.replace('+', ''));
             if (!isNaN(target)) {
                 animateCounter(entry.target, target);
             }
@@ -244,17 +265,49 @@ statNumbers.forEach(stat => {
     statsObserver.observe(stat);
 });
 
-// FAQ Accordion
-const faqItems = document.querySelectorAll('.faq-item');
-faqItems.forEach(item => {
-    const question = item.querySelector('.faq-question');
-    question.addEventListener('click', () => {
-        const currentlyActive = document.querySelector('.faq-item.active');
-        if (currentlyActive && currentlyActive !== item) {
-            currentlyActive.classList.remove('active');
-        }
-        item.classList.toggle('active');
+// Video review placeholder click
+const videoPlaceholders = document.querySelectorAll('.video-placeholder');
+videoPlaceholders.forEach(placeholder => {
+    placeholder.addEventListener('click', () => {
+        alert('Здесь будет воспроизведен видео-отзыв');
     });
 });
+
+// "Show All Reviews" button
+const showAllReviewsBtn = document.querySelector('.reviews-footer .btn-outline');
+if (showAllReviewsBtn && showAllReviewsBtn.textContent.includes('Показать все')) {
+    showAllReviewsBtn.addEventListener('click', () => {
+        window.location.replace('templates/feedback.html')
+    });
+}
+
+// "Show All Blog Posts" button
+const showAllBlogBtn = document.querySelector('.blog .section-footer .btn-outline');
+if (showAllBlogBtn && showAllBlogBtn.textContent.includes('Все статьи')) {
+    showAllBlogBtn.addEventListener('click', () => {
+        window.location.replace('templates/blog.html')
+    });
+}
+
+// Add transition to header
+header.style.transition = 'transform 0.3s ease, box-shadow 0.3s ease';
+
+// Logo fallback handling
+const logoImg = document.querySelector('.logo-img');
+const fallback = document.querySelector('.logo-fallback');
+if (logoImg && fallback) {
+    logoImg.addEventListener('error', () => {
+        logoImg.style.display = 'none';
+        fallback.style.display = 'flex';
+    });
+}
+
+// Footer logo handling
+const footerLogo = document.querySelector('.footer-logo');
+if (footerLogo) {
+    footerLogo.addEventListener('error', () => {
+        footerLogo.style.display = 'none';
+    });
+}
 
 console.log('Сайт клиники Visus загружен успешно!');
